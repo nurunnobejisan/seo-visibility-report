@@ -1,24 +1,14 @@
 {
-  "rewrites": [
+  "builds": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api/index"
-    },
+      "src": "api/index.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
     {
-      "source": "/generate",
-      "destination": "/api/index"
-    },
-    {
-      "source": "/crawl",
-      "destination": "/api/index"
-    },
-    {
-      "source": "/upload",
-      "destination": "/api/index"
-    },
-    {
-      "source": "/((?!.*\\.(?:html|css|js|png|jpg|ico|svg|json)$).*)",
-      "destination": "/api/index"
+      "src": "/(.*)",
+      "dest": "api/index.py"
     }
   ]
 }
