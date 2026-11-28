@@ -22,6 +22,7 @@ A Python pipeline that turns crawl data and keyword workbooks into a client-read
 - Returns a base64-encoded `X-Report-Summary` header so the UI can preview results without downloading the deck.
 - Validates uploads (extension, magic bytes, size) and blocks SSRF targets including private, loopback, link-local and reserved IPs.
 - Caches generated decks by content hash; a bounded semaphore prevents concurrent build storms.
+- Monthly autopilot: reads active clients from a Google Sheet, generates each ready client's deck + text-companion PDF, and emails them. Dry run by default; real sending requires `--send`.
 
 ## Tech stack
 
@@ -68,6 +69,28 @@ Run the tests:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+### Monthly report autopilot
+
+Install the optional Sheets client only when sending from Google Sheets:
+
+```bash
+pip install google-api-python-client google-auth
+```
+
+Copy `.env.example` to `.env` (gitignored) and fill it from secrets. The sheet needs the columns `client`, `domain`, `contact emails`, `active`, `month status`; a status of `ready` or the target `YYYY-MM` marks a client ready. Per-client assets stay outside the repo in `SEO_REPORT_ASSETS_DIR` as `<client-slug>.pptx`, `<client-slug>.xlsx` and optional `<client-slug>.pdf`.
+
+```bash
+# 1. Dry run — the default. Prints exact recipients, subject and attachments.
+python -m api.monthly_autopilot --month 2026-12
+
+# 2. Real generation + sending only with explicit opt-in.
+python -m api.monthly_autopilot --month 2026-12 --send
+```
+
+Every run is a dry run unless `--send` is given. A dry run generates no files, makes no network calls and sends no email; attachment hashes show `not measured`. A real run logs client, month, recipients, file hashes, attempt count and outcome to a gitignored JSONL file, skips identical decks already sent, and retries a failed send twice. Failures stay labelled `failed` — never silently counted as sent.
+
+The scheduled `.github/workflows/monthly-report.yml` runs monthly in dry-run mode; only a manual `workflow_dispatch` with `send: true` may send. **The workflow makes no commits** (bot commits: zero); the send log is an upload artifact.
 
 ## API
 
