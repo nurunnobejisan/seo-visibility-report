@@ -1,0 +1,65 @@
+name: Monthly report autopilot
+
+on:
+  schedule:
+    # 08:00 UTC on the 1st of each month. Runs in dry-run mode only.
+    - cron: "0 8 1 * *"
+  workflow_dispatch:
+    inputs:
+      send:
+        description: "Actually generate and send reports (default: dry run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monthly-report
+  cancel-in-progress: false
+
+jobs:
+  autopilot:
+    name: Monthly report (${{ inputs.send && 'send' || 'dry-run' }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Google Sheets API client
+        if: ${{ inputs.send }}
+        run: pip install google-api-python-client google-auth
+      - name: Dry run (default; no files generated, no email sent)
+        if: ${{ !inputs.send }}
+        env:
+          SEO_REPORT_SHEET_ID: ${{ secrets.SEO_REPORT_SHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: python -m api.monthly_autopilot
+      - name: Send (manual approval only)
+        if: ${{ inputs.send }}
+        env:
+          SEO_REPORT_SHEET_ID: ${{ secrets.SEO_REPORT_SHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+        run: python -m api.monthly_autopilot --send
+      - name: Upload send log artifact
+        if: ${{ inputs.send }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: monthly-send-log
+          path: .local-out/send-log.jsonl
+          if-no-files-found: warn
+
+# This workflow makes no commits. The only repository write is none;
+# the send log is an artifact, not a tracked file. Bot commits: zero.
