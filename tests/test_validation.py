@@ -61,6 +61,11 @@ class TargetUrlValidationTests(unittest.TestCase):
         self.assertEqual(_validate_target_url("https://8.8.8.8/"), "https://8.8.8.8/")
         self.assertEqual(_validate_target_url("https://thenines.com/"), "https://thenines.com/")
 
+    def test_shorthand_and_trailing_dot_bypasses_are_rejected(self) -> None:
+        for url in ("http://127.1/admin", "http://localhost./admin", "http://2130706433/"):
+            with self.subTest(url=url), self.assertRaises(ValidationError):
+                _validate_target_url(url)
+
 
 class DownloadFilenameTests(unittest.TestCase):
     def test_path_separators_are_sanitised(self) -> None:
