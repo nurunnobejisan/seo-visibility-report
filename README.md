@@ -86,6 +86,14 @@ Every response carries an `X-Request-Id` header for correlation with structured 
 - 5 MB per uploaded file (`MAX_FILE_BYTES`)
 - Accepted: `.pptx` and `.xlsx` with a ZIP signature (`PK\x03\x04`), `.pdf` with `%PDF-`
 
+### Target URL policy
+
+Target URLs are checked against a single shared SSRF policy: only `http`/`https`
+URLs with public hosts are accepted, including URLs extracted from uploaded
+PDFs/workbooks and every redirect followed by the crawler. Hostnames that
+resolve to shorthand, trailing-dot, loopback, link-local or IPv4-mapped
+addresses are rejected.
+
 ## Architecture
 
 ```text

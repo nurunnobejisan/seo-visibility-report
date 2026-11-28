@@ -20,10 +20,13 @@ import copy
 import gzip
 import html as html_lib
 import io
+import ipaddress
 import re
+import socket
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
@@ -51,6 +54,60 @@ except ImportError:  # falls back to pypdf
         import fitz as pymupdf
     except ImportError:
         pymupdf = None
+
+
+def is_public_http_url(url: str) -> bool:
+    """True only for http(s) URLs that cannot address local infrastructure.
+
+    Used for user-supplied targets, URLs extracted from uploaded PDF/workbook
+    files, and every redirect followed while fetching a page.
+    """
+    try:
+        parsed = urllib.parse.urlparse((url or "").strip())
+    except ValueError:
+        return False
+    if parsed.scheme.lower() not in ("http", "https"):
+        return False
+    # Trailing dots are legal in DNS names but defeat naive host checks.
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if not host or "." not in host:
+        return False
+    if host in {"localhost", "localhost.localdomain"} or host.endswith((".local", ".internal")):
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        # inet_aton accepts shorthand IPv4 forms such as 127.1 and 2130706433.
+        try:
+            ip = ipaddress.ip_address(socket.inet_aton(host))
+        except (OSError, ValueError):
+            return True  # a DNS name; resolution is checked by the caller policy
+    mapped = getattr(ip, "ipv4_mapped", None)
+    if mapped is not None:
+        ip = mapped
+    return not (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_multicast
+        or ip.is_unspecified
+    )
+
+
+class _PublicOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects that leave the public web (SSRF defence in depth)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not is_public_http_url(newurl):
+            raise urllib.error.HTTPError(
+                newurl, code, "Redirect to a local or reserved host is not allowed", headers, fp
+            )
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_PUBLIC_URL_OPENER = urllib.request.build_opener(_PublicOnlyRedirectHandler)
+
 
 # STRICT BRAND EXCLUSION RULE - Parent Chains, Sub-Brands, and Common Misspellings
 ALL_CHAIN_BRANDS = [
@@ -267,6 +324,8 @@ def extract_workbook_profile(xlsx_path: Path) -> dict:
 
 
 def _fetch_html(url: str, timeout: float = 4.0) -> tuple[str, str]:
+    if not is_public_http_url(url):
+        raise ValueError("Refusing to fetch a local or reserved URL")
     req = urllib.request.Request(
         url,
         headers={
@@ -280,7 +339,7 @@ def _fetch_html(url: str, timeout: float = 4.0) -> tuple[str, str]:
             "Upgrade-Insecure-Requests": "1",
         },
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _PUBLIC_URL_OPENER.open(req, timeout=timeout) as resp:
         data = resp.read(750_000)
         enc = (resp.headers.get("Content-Encoding") or "").lower()
         if "gzip" in enc:
@@ -295,6 +354,8 @@ def _fetch_html(url: str, timeout: float = 4.0) -> tuple[str, str]:
 
 def _fetch_via_reader(url: str, timeout: float = 5.5) -> tuple[str, str]:
     """Fallback reader for JS-rendered SPAs or bot-protected sites."""
+    if not is_public_http_url(url):
+        raise ValueError("Refusing to fetch a local or reserved URL")
     reader_url = f"https://r.jina.ai/{url}"
     req = urllib.request.Request(
         reader_url,
@@ -303,7 +364,7 @@ def _fetch_via_reader(url: str, timeout: float = 5.5) -> tuple[str, str]:
             "Accept": "text/plain, text/markdown;q=0.9,*/*;q=0.8",
         },
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _PUBLIC_URL_OPENER.open(req, timeout=timeout) as resp:
         txt = resp.read(400_000).decode("utf-8", errors="ignore")
     title = ""
     m = re.search(r"^Title:\s*(.+)$", txt, re.M)
@@ -2019,6 +2080,10 @@ def build(
         or (audit_data.get("audited_url", "") if audit_data else "")
         or wb_profile.get("primary_url", "")
     )
+    # A URL pulled out of an uploaded PDF/workbook is untrusted input too.
+    if effective_target_url and not is_public_http_url(effective_target_url):
+        print("Warning: skipping crawl for a local or reserved target URL.", file=sys.stderr)
+        effective_target_url = ""
     crawl_info = crawl_target_website(
         effective_target_url,
         fallback_text=name,

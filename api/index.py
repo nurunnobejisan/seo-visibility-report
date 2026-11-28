@@ -3,7 +3,6 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
-import ipaddress
 import json
 import logging
 import os
@@ -29,6 +28,7 @@ try:
         crawl_target_website,
         detect_services_in_text,
         extract_workbook_profile,
+        is_public_http_url,
         property_name,
         property_name_from_xlsx,
         pymupdf,
@@ -40,6 +40,7 @@ except ImportError:
         crawl_target_website,
         detect_services_in_text,
         extract_workbook_profile,
+        is_public_http_url,
         property_name,
         property_name_from_xlsx,
         pymupdf,
@@ -140,18 +141,10 @@ def _validate_target_url(raw_url: str) -> str:
     host = (parsed.hostname or "").lower().strip()
     if not host or "." not in host:
         raise ValidationError("Please enter a valid Target Website domain (e.g. https://thenines.com/).")
-    if host in {"localhost", "127.0.0.1", "0.0.0.0", "::1"} or host.endswith(".local"):
+    # Single source of truth shared with the crawler: covers trailing dots,
+    # shorthand IPv4 (127.1), IPv4-mapped IPv6, and redirect targets.
+    if not is_public_http_url(url):
         raise ValidationError("Local or internal hostnames are not allowed as Target Website URLs.")
-    # Note: ValidationError is a ValueError subclass, so keep the parse and the
-    # policy check separate. Raising inside the try below would be swallowed.
-    try:
-        ip = ipaddress.ip_address(host)
-    except ValueError:
-        ip = None
-    if ip is not None and (
-        ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast
-    ):
-        raise ValidationError("Private or reserved IP addresses are not allowed as Target Website URLs.")
     return url
 
 
