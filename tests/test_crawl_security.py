@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import gzip
+import io
 import sys
 import unittest
 import urllib.error
 import urllib.request
+import zlib
 from pathlib import Path
 from unittest.mock import patch
 
@@ -47,6 +50,42 @@ class PublicUrlPolicyTests(unittest.TestCase):
         request = urllib.request.Request("https://example.com/")
         with self.assertRaises(urllib.error.HTTPError):
             handler.redirect_request(request, None, 302, "Found", {}, "http://127.1/admin")
+
+
+class _EncodedResponse(io.BytesIO):
+    def __init__(self, payload: bytes, encoding: str) -> None:
+        super().__init__(payload)
+        self.headers = {"Content-Encoding": encoding}
+
+    def geturl(self) -> str:
+        return "https://example.com/"
+
+
+class CompressionLimitTests(unittest.TestCase):
+    def test_gzip_bomb_is_bounded(self) -> None:
+        payload = gzip.compress(b"0" * (20 * 1024 * 1024))
+        with patch.object(
+            report._PUBLIC_URL_OPENER, "open", return_value=_EncodedResponse(payload, "gzip")
+        ):
+            text, final_url = report._fetch_html("https://example.com/", timeout=1)
+        self.assertLessEqual(len(text), report.MAX_HTML_BYTES)
+        self.assertEqual(final_url, "https://example.com/")
+
+    def test_deflate_bomb_is_bounded(self) -> None:
+        payload = zlib.compress(b"0" * (20 * 1024 * 1024))
+        with patch.object(
+            report._PUBLIC_URL_OPENER, "open", return_value=_EncodedResponse(payload, "deflate")
+        ):
+            text, _ = report._fetch_html("https://example.com/", timeout=1)
+        self.assertLessEqual(len(text), report.MAX_HTML_BYTES)
+
+    def test_small_gzip_response_still_decodes(self) -> None:
+        payload = gzip.compress(b"<title>Hello</title>")
+        with patch.object(
+            report._PUBLIC_URL_OPENER, "open", return_value=_EncodedResponse(payload, "gzip")
+        ):
+            text, _ = report._fetch_html("https://example.com/", timeout=1)
+        self.assertEqual(text, "<title>Hello</title>")
 
 
 class PdfDerivedTargetTests(unittest.TestCase):

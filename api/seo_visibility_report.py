@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import copy
-import gzip
 import html as html_lib
 import io
 import ipaddress
@@ -107,6 +106,28 @@ class _PublicOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
 
 
 _PUBLIC_URL_OPENER = urllib.request.build_opener(_PublicOnlyRedirectHandler)
+
+# Cap both the compressed payload read from the wire and its decoded size.
+MAX_HTML_BYTES = 750_000
+
+
+def _bounded_decompress(data: bytes, encoding: str) -> bytes:
+    """Decompress at most MAX_HTML_BYTES, ignoring any remaining compressed tail."""
+    if "gzip" in encoding:
+        decompressor = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    elif "deflate" in encoding:
+        decompressor = zlib.decompressobj(-zlib.MAX_WBITS)
+        try:
+            decoded = decompressor.decompress(data, MAX_HTML_BYTES)
+        except zlib.error:
+            decoded = b""
+        if decompressor.eof or len(decoded) >= MAX_HTML_BYTES:
+            return decoded
+        # Some servers label zlib-wrapped streams as "deflate".
+        decompressor = zlib.decompressobj(zlib.MAX_WBITS)
+    else:
+        return data
+    return decompressor.decompress(data, MAX_HTML_BYTES)
 
 
 # STRICT BRAND EXCLUSION RULE - Parent Chains, Sub-Brands, and Common Misspellings
@@ -340,15 +361,9 @@ def _fetch_html(url: str, timeout: float = 4.0) -> tuple[str, str]:
         },
     )
     with _PUBLIC_URL_OPENER.open(req, timeout=timeout) as resp:
-        data = resp.read(750_000)
+        data = resp.read(MAX_HTML_BYTES)
         enc = (resp.headers.get("Content-Encoding") or "").lower()
-        if "gzip" in enc:
-            data = gzip.decompress(data)
-        elif "deflate" in enc:
-            try:
-                data = zlib.decompress(data, -zlib.MAX_WBITS)
-            except Exception:
-                data = zlib.decompress(data)
+        data = _bounded_decompress(data, enc)
         return data.decode("utf-8", errors="ignore"), resp.geturl()
 
 
