@@ -142,12 +142,16 @@ def _validate_target_url(raw_url: str) -> str:
         raise ValidationError("Please enter a valid Target Website domain (e.g. https://thenines.com/).")
     if host in {"localhost", "127.0.0.1", "0.0.0.0", "::1"} or host.endswith(".local"):
         raise ValidationError("Local or internal hostnames are not allowed as Target Website URLs.")
+    # Note: ValidationError is a ValueError subclass, so keep the parse and the
+    # policy check separate. Raising inside the try below would be swallowed.
     try:
         ip = ipaddress.ip_address(host)
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
-            raise ValidationError("Private or reserved IP addresses are not allowed as Target Website URLs.")
     except ValueError:
-        pass
+        ip = None
+    if ip is not None and (
+        ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast
+    ):
+        raise ValidationError("Private or reserved IP addresses are not allowed as Target Website URLs.")
     return url
 
 
