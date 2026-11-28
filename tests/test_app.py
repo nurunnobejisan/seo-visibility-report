@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -16,10 +17,25 @@ if str(ROOT_DIR) not in sys.path:
 
 from api.index import app  # noqa: E402
 
-TEMPLATE_PATH = Path("/Users/jisanjomadder/Downloads/Monthly SEO Visibility Analysis - [property name] TEMPLATE.pptx")
-BRAND_XLSX_PATH = Path("/Users/jisanjomadder/Desktop/Renaissance Shoals Resort & Spa - keyword list.xlsx")
-BRAND_PDF_PATH = Path("/Users/jisanjomadder/Desktop/Semrush-SEO_Audit_Report-For_Renaissance_Shoals_Resort___Spa-4th_Nov_2026.pdf")
-STANDALONE_XLSX_PATH = Path("/Users/jisanjomadder/Downloads/organic-positions-2026-11-12T09_05_25Z.xlsx")
+def _fixture(env_name: str, relative_path: str) -> Path:
+    """Resolve an optional local fixture; env vars make CI overrides possible."""
+    configured = os.environ.get(env_name)
+    return Path(configured).expanduser() if configured else Path.home() / relative_path
+
+
+TEMPLATE_PATH = _fixture(
+    "SEO_REPORT_TEMPLATE", "Downloads/Monthly SEO Visibility Analysis - [property name] TEMPLATE.pptx"
+)
+BRAND_XLSX_PATH = _fixture(
+    "SEO_REPORT_BRAND_XLSX", "Desktop/Renaissance Shoals Resort & Spa - keyword list.xlsx"
+)
+BRAND_PDF_PATH = _fixture(
+    "SEO_REPORT_BRAND_PDF",
+    "Desktop/Semrush-SEO_Audit_Report-For_Renaissance_Shoals_Resort___Spa-4th_Nov_2026.pdf",
+)
+STANDALONE_XLSX_PATH = _fixture(
+    "SEO_REPORT_STANDALONE_XLSX", "Downloads/organic-positions-2026-11-12T09_05_25Z.xlsx"
+)
 
 
 class SEOReportAppTests(unittest.TestCase):
