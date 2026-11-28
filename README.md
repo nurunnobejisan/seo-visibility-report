@@ -92,7 +92,8 @@ Target URLs are checked against a single shared SSRF policy: only `http`/`https`
 URLs with public hosts are accepted, including URLs extracted from uploaded
 PDFs/workbooks and every redirect followed by the crawler. Hostnames that
 resolve to shorthand, trailing-dot, loopback, link-local or IPv4-mapped
-addresses are rejected.
+addresses are rejected. Fetched pages are capped at 750 KB after decoding as
+well as on the wire, so compressed responses cannot exhaust worker memory.
 
 ## Architecture
 
