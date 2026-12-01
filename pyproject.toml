@@ -1,0 +1,41 @@
+[project]
+name = "seo-visibility-report"
+version = "0.1.0"
+description = "Python pipeline that turns crawl and keyword performance data into SEO visibility PPTX reports."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "Nurunnobe Jisan" }]
+dependencies = [
+  "flask",
+  "flask-cors",
+  "python-pptx",
+  "pypdf",
+  "pymupdf",
+  "openpyxl",
+  "pandas",
+  "Pillow",
+  "werkzeug",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+seo-visibility-report = "api.seo_visibility_report:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["api", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "E402", "B008"]

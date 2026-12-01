@@ -15,7 +15,6 @@ Trained on historical Cogwheel Marketing / Analytics reports:
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import copy
 import html as html_lib
 import io
@@ -29,6 +28,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -171,7 +171,7 @@ KNOWN_LOCATIONS = {
     "memphis", "miami", "milwaukee", "minneapolis", "nashville", "newark", "oakland",
     "oklahoma city", "philadelphia", "phoenix", "pittsburgh", "raleigh", "richmond",
     "sacramento", "salt lake", "san diego", "san francisco", "san jose", "savannah", "seattle",
-    "st louis", "tampa", "tucson", "virginia beach", "washington", "scottsdale", "sedona",
+    "st louis", "tampa", "tucson", "virginia beach", "scottsdale", "sedona",
     "napa", "sonoma", "monterey", "carmel", "santa barbara", "palm springs", "anaheim",
     "irvine", "newport beach", "santa monica", "beverly hills", "pasadena", "long beach",
     "honolulu", "waikiki", "maui", "kauai", "key west", "fort lauderdale", "west palm beach",
@@ -560,7 +560,7 @@ def crawl_target_website(
 
         priority_candidates: list[str] = []
         general_candidates: list[str] = []
-        base_netloc = urllib.parse.urlparse(final_url or url).netloc.lower().lstrip("www.")
+        base_netloc = urllib.parse.urlparse(final_url or url).netloc.lower().removeprefix("www.")
 
         blocked_or_empty = (
             not html
@@ -582,7 +582,7 @@ def crawl_target_website(
                 for h in hrefs + sitemap_urls:
                     full_u = urllib.parse.urljoin(final_url, h).split("?")[0].rstrip("/")
                     u_parsed = urllib.parse.urlparse(full_u)
-                    u_netloc = u_parsed.netloc.lower().lstrip("www.")
+                    u_netloc = u_parsed.netloc.lower().removeprefix("www.")
                     if (
                         u_parsed.scheme in ("http", "https")
                         and u_netloc == base_netloc
@@ -615,7 +615,7 @@ def crawl_target_website(
                                 page_topics.append(hm)
                         for link_u in re.findall(r"https?://[^\s\)\"'>]+", rtxt):
                             lu_parsed = urllib.parse.urlparse(link_u.split("?")[0].rstrip("/"))
-                            if lu_parsed.netloc.lower().lstrip("www.") == base_netloc:
+                            if lu_parsed.netloc.lower().removeprefix("www.") == base_netloc:
                                 if priority_slug_re.search(lu_parsed.path):
                                     if link_u not in priority_candidates:
                                         priority_candidates.append(link_u)
@@ -795,7 +795,7 @@ def property_name_from_xlsx(xlsx_path: Path) -> str:
             if url_cols:
                 urls = [str(u) for u in frame[url_cols[0]].dropna() if str(u).startswith("http")]
                 if urls:
-                    netloc = urllib.parse.urlparse(urls[0]).netloc.lower().lstrip("www.")
+                    netloc = urllib.parse.urlparse(urls[0]).netloc.lower().removeprefix("www.")
                     slug = netloc.split(".")[0]
                     if slug and slug not in ("marriott", "hilton", "hyatt", "ihg", "wyndham", "accor"):
                         return slug.replace("-", " ").title()
@@ -819,7 +819,7 @@ def extract_property_brand_and_locations(
     if target_url:
         try:
             u_parsed = urllib.parse.urlparse(target_url if "://" in target_url else f"https://{target_url}")
-            host_slug = u_parsed.netloc.lower().lstrip("www.").split(".")[0]
+            host_slug = u_parsed.netloc.lower().removeprefix("www.").split(".")[0]
             if host_slug and len(host_slug) >= 4:
                 prop_tokens.append(host_slug)
                 if host_slug.startswith("the") and len(host_slug) >= 7:
@@ -1891,11 +1891,6 @@ def populate_seo_errors_slide(
     pdf_path: Path | None = None,
 ) -> None:
     """Populate Slide 5 (SEO Errors Report) with the follow-up note, Top Issues screenshot, and SEO expert issue/impact analysis."""
-    note_text = (
-        "NOTE FOR SEO TEAM:  This slide only applies to stand-alone sites for soft brands or independents.  "
-        "Remove this slide for brand hotels."
-    )
-
     if audit:
         err_cnt = audit["errors"]
         warn_cnt = audit["warnings"]
@@ -2034,7 +2029,7 @@ def is_brand_hosted_hotel(
     for u in candidate_urls:
         try:
             u_norm = u if "://" in u else f"https://{u}"
-            netloc = urllib.parse.urlparse(u_norm).netloc.lower().lstrip("www.")
+            netloc = urllib.parse.urlparse(u_norm).netloc.lower().removeprefix("www.")
             if any(netloc == dom or netloc.endswith("." + dom) for dom in BRAND_HOSTED_DOMAINS):
                 return True
         except Exception:
