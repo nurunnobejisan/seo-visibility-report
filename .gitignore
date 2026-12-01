@@ -1,2 +1,32 @@
-.vercel
-.env*
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Vercel & Output
+.vercel/
+*.pptx
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

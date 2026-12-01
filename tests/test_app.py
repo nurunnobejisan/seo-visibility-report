@@ -15,7 +15,8 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from api.index import app  # noqa: E402
+from api.index import app
+
 
 def _fixture(env_name: str, relative_path: str) -> Path:
     """Resolve an optional local fixture; env vars make CI overrides possible."""

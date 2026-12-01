@@ -121,5 +121,15 @@ class PdfDerivedTargetTests(unittest.TestCase):
         self.assertEqual(seen, [""])
 
 
+class HostNormalizationTests(unittest.TestCase):
+    def test_extract_property_brand_preserves_leading_w_after_www_strip(self) -> None:
+        brand_tokens, _ = report.extract_property_brand_and_locations(
+            "Waterfront Resort",
+            target_url="https://www.waterfront.example.com/",
+        )
+        self.assertIn("waterfront", brand_tokens)
+        self.assertNotIn("aterfront", brand_tokens)
+
+
 if __name__ == "__main__":
     unittest.main()

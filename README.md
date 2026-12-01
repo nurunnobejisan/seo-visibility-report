@@ -45,6 +45,28 @@ Start the API locally:
 python -m api.index                 # http://localhost:8080
 ```
 
+Or run the standalone CLI pipeline directly:
+
+```bash
+python -m api.seo_visibility_report \
+  --template template.pptx \
+  --xlsx keywords.xlsx \
+  --pdf semrush-audit.pdf \
+  --target-url https://example.com/ \
+  --output report.pptx
+```
+
+### CLI Flags (`api.seo_visibility_report`)
+
+| Flag | Required | Description |
+| --- | --- | --- |
+| `--template` | Yes | PowerPoint template (`.pptx`) |
+| `--xlsx` | Yes | Keyword list workbook (`.xlsx`) |
+| `--pdf` | No | Optional Semrush audit report (`.pdf`); falls back to Excel if omitted |
+| `--output` | No | Output `.pptx` path (defaults to `Monthly SEO Visibility Analysis - <Property>.pptx`) |
+| `--full-list-url` | No | Optional URL for the Full Keyword List link on Slide 4 |
+| `--target-url` | No | Optional website URL to crawl and match services against the workbook |
+
 Generate a report from the browser (`index.html`) or with `curl`:
 
 ```bash
@@ -63,10 +85,58 @@ curl -X POST http://localhost:8080/crawl \
   -d '{"target_url": "https://example.com/"}'
 ```
 
-Run the tests:
+Run lint and tests:
 
 ```bash
+ruff check api tests
 python -m unittest discover -s tests -v
+```
+
+## Sample Input & Output Schemas
+
+### Input Workbook (`.xlsx`)
+Recognized columns include `Keyword` / `Query`, `Position` / `Rank`, `Search Volume` / `Volume`, `URL` / `Landing Page`, and optional previous/baseline rank columns.
+
+### `POST /crawl` Request & Response
+
+```json
+// Request
+{
+  "target_url": "https://example.com/",
+  "property_title": "Example Property"
+}
+
+// Response (200 OK)
+{
+  "target_url": "https://example.com/",
+  "page_title": "Example Property",
+  "crawled_pages": 4,
+  "crawled_urls": ["https://example.com/", "https://example.com/services"],
+  "sitemap_urls": 12,
+  "page_topics": ["Services", "About"],
+  "website_services": ["Lodging", "Spa"],
+  "workbook_services": ["Lodging"],
+  "matched_services": ["Lodging"],
+  "unmatched_services": [],
+  "workbook_keyword_count": 48
+}
+```
+
+### `X-Report-Summary` Header (base64-encoded JSON)
+
+```json
+{
+  "property_name": "Example Property",
+  "slide_count": 6,
+  "is_brand_hosted": false,
+  "pdf_included": true,
+  "tracked_count": 10,
+  "ancillary_count": 15,
+  "top10_count": 8,
+  "rank_buckets": { "top3": 2, "pos4_10": 6, "pos11_20": 4, "pos21_40": 3 },
+  "tracked_preview": [],
+  "ancillary_preview": []
+}
 ```
 
 ## API
@@ -97,19 +167,44 @@ well as on the wire, so compressed responses cannot exhaust worker memory.
 
 ## Architecture
 
-```text
-index.html ──POST /generate──> api/index.py
-                                  │  validate URL + uploads
-                                  │  SHA-256 cache key (template, xlsx, pdf, URL, script)
-                                  ▼
-                       api/seo_visibility_report.py
-                       ├── workbook profile + keyword extraction
-                       ├── crawl (homepage, subpages, sitemap)
-                       ├── template manipulation (python-pptx)
-                       └── output: .pptx + X-Report-Summary JSON
+```mermaid
+flowchart LR
+    UI["index.html / CLI"] --> API["api/index.py (Flask Validation, SSRF Guard, SHA-256 Cache)"]
+    API --> PIPE["api/seo_visibility_report.py"]
+    PIPE --> XLSX["Workbook & PDF Extraction"]
+    PIPE --> CRAWL["Bounded Website & Sitemap Crawler"]
+    XLSX --> DECK["python-pptx Deck Builder"]
+    CRAWL --> DECK
+    DECK --> OUT[".pptx Binary + X-Report-Summary JSON"]
 ```
 
 The Flask layer owns validation, caching, concurrency and HTTP concerns. The report module owns all deck-building logic and has no Flask dependency, so it can be reused from scripts.
+
+## Project Structure
+
+```text
+seo-visibility-report/
+├── api/
+│   ├── index.py                   # Flask HTTP endpoints (/health, /crawl, /generate), SSRF & upload guards
+│   └── seo_visibility_report.py   # Standalone crawl, workbook/PDF parsing & PPTX pipeline + CLI
+├── tests/
+│   ├── test_app.py                # End-to-end Flask & deck generation tests
+│   ├── test_crawl_security.py     # SSRF policy, decompression limits & host normalization tests
+│   └── test_validation.py         # Upload validation & cache-key tests
+├── index.html                     # Single-page browser interface
+├── pyproject.toml                 # Package metadata, Ruff & Pytest configuration
+├── requirements.txt               # Runtime dependencies
+├── vercel.json                    # Vercel Python runtime routing
+└── .env.example                   # Optional PORT / LOG_LEVEL configuration
+```
+
+## Ecosystem
+
+Part of the [`nurunnobejisan`](https://github.com/nurunnobejisan/nurunnobejisan) Search + AI ecosystem:
+
+- [`SEO-Studio`](https://github.com/nurunnobejisan/SEO-Studio) — Universal SEO & GEO auditing web app and Chrome MV3 extension
+- [`seo-studio-wp`](https://github.com/nurunnobejisan/seo-studio-wp) — Companion WordPress plugin (`llms.txt`, JSON-LD, AI crawler policy, Bangla slugs)
+- [`banglish-normalizer`](https://github.com/nurunnobejisan/banglish-normalizer) — Detection, transliteration, and normalization for Banglish & Bangla text
 
 ## Deploying to Vercel
 
