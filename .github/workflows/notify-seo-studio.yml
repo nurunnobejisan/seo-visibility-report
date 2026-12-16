@@ -1,0 +1,18 @@
+name: Notify SEO-Studio on Push
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  trigger-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger SEO-Studio Auto-Sync
+        run: |
+          curl -f -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${{ secrets.SEO_STUDIO_SYNC_TOKEN }}" \
+            https://api.github.com/repos/nurunnobejisan/SEO-Studio/dispatches \
+            -d '{"event_type":"sync-${{ github.event.repository.name }}","client_payload":{"repo":"${{ github.repository }}","sha":"${{ github.sha }}"}}'
