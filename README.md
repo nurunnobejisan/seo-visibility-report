@@ -5,8 +5,6 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/nurunnobejisan/seo-visibility-report/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/nurunnobejisan/seo-visibility-report/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square&logo=opensourceinitiative&logoColor=white)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/nurunnobejisan/seo-visibility-report?style=flat-square&logo=github)](https://github.com/nurunnobejisan/seo-visibility-report/stargazers)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-7c3aed?style=flat-square)](CONTRIBUTING.md)
 
 </div>
 

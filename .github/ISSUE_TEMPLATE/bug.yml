@@ -1,0 +1,8 @@
+name: Bug report
+description: Something in seo-visibility-report does not work as documented.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?

@@ -1,0 +1,8 @@
+name: Feature request
+description: An idea for seo-visibility-report.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
