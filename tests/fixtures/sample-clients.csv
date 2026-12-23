@@ -1,0 +1,4 @@
+client,domain,contact emails,active,month status
+Shapla Guest House,https://example.com,owner@example.com,yes,ready
+River View Inn,https://example.org,manager@example.org,1,2026-12
+Paused Property,https://example.net,owner@example.net,no,ready
