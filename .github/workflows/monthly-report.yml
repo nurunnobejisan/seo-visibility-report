@@ -55,7 +55,7 @@ jobs:
         run: python -m api.monthly_autopilot --send
       - name: Upload send log artifact
         if: ${{ inputs.send }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: monthly-send-log
           path: .local-out/send-log.jsonl
