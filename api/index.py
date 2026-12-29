@@ -490,5 +490,78 @@ def generate_report():
             shutil.rmtree(temp_dir, ignore_errors=True)
 
 
+@app.route("/api/gslides-generate", methods=["POST"])
+def gslides_generate():
+    """Half-automation endpoint: generate a Google Slides deck from a template URL + JSON data."""
+    try:
+        payload = request.get_json(silent=True) or {}
+        template_url = (payload.get("template_url") or "").strip()
+        if not template_url:
+            return jsonify({"error": "Missing required field: template_url"}), 400
+
+        dry_run = bool(payload.get("dry_run", False))
+        report_title = (payload.get("report_title") or "Final SEO & AI Visibility Report").strip()
+        delete_rules = bool(payload.get("delete_rules_slide", True))
+
+        # Import generator helpers dynamically from gslides-report-automation/generate_report.py
+        gen_dir = Path(__file__).resolve().parent.parent / "gslides-report-automation"
+        if str(gen_dir) not in sys.path:
+            sys.path.insert(0, str(gen_dir))
+        import generate_report as gr
+
+        template_id = gr.extract_presentation_id(template_url)
+        replacements = gr.build_replacements(payload)
+        batch_ops = [
+            {"op": "replace-all-text", "contains": find_text, "replace_text": replace_text}
+            for find_text, replace_text in replacements
+            if find_text != replace_text
+        ]
+
+        if dry_run:
+            return jsonify(
+                {
+                    "ok": True,
+                    "dry_run": True,
+                    "template_id": template_id,
+                    "report_title": report_title,
+                    "delete_rules_slide": delete_rules,
+                    "operations_count": len(batch_ops),
+                    "operations": batch_ops,
+                }
+            )
+
+        copy_out = gr.run_cmd(["gslides", "mutate", "copy", template_id, report_title])
+        import re as _re
+        id_match = _re.search(r"([a-zA-Z0-9_-]{20,})", copy_out)
+        if not id_match:
+            return jsonify({"error": f"Could not parse new presentation ID: {copy_out}"}), 500
+        new_id = id_match.group(1)
+
+        if delete_rules:
+            gr.run_cmd(["gslides", "mutate", "delete-slide", new_id, "ob_rules"])
+
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tmp:
+            json.dump(batch_ops, tmp, ensure_ascii=False, indent=2)
+            tmp_path = tmp.name
+
+        try:
+            gr.run_cmd(["gslides", "mutate", "batch", new_id, "-f", tmp_path])
+        finally:
+            Path(tmp_path).unlink(missing_ok=True)
+
+        return jsonify(
+            {
+                "ok": True,
+                "presentation_id": new_id,
+                "url": f"https://docs.google.com/presentation/d/{new_id}/edit",
+                "operations_applied": len(batch_ops),
+                "deleted_rules_slide": delete_rules,
+            }
+        )
+    except Exception as exc:
+        _log_event("gslides_generate_error", error=str(exc))
+        return jsonify({"error": str(exc)}), 500
+
+
 if __name__ == "__main__":
     app.run(debug=False, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")))
