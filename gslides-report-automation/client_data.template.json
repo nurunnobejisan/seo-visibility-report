@@ -1,0 +1,104 @@
+{
+  "template_url": "https://docs.google.com/presentation/d/1kVWqcJLwxsPbpk6oSXebqrK1vtASkW0HRldZsD1ShUE/edit?usp=sharing",
+  "report_title": "Sheraton Fort Worth Downtown Hotel - Final SEO & AI Visibility Report",
+  "delete_rules_slide": true,
+  "meta": {
+    "badge_top": "FINAL REPORT",
+    "brand_line": "BRAND.COM · SHERATON (MARRIOTT)",
+    "hotel_name": "SHERATON FORT WORTH DOWNTOWN HOTEL",
+    "hotel_short": "Sheraton Fort Worth Downtown",
+    "domain_line": "marriott.com · Sheraton Fort Worth Downtown Hotel pages",
+    "program_period": "October 15, 2025 – October 15, 2026",
+    "baseline_date": "October 15, 2025",
+    "final_date": "October 15, 2026",
+    "baseline_month": "Sep 2025",
+    "final_month": "Sep 2026",
+    "ai_baseline_week": "Oct 13, 2025",
+    "ai_final_week": "Oct 12, 2026",
+    "comp_set_names": [
+      "Omni Fort Worth Hotel",
+      "Worthington Renaissance",
+      "Hilton Fort Worth"
+    ],
+    "comp_set_short": "Omni, Worthington, Hilton"
+  },
+  "kpi_glance": {
+    "organic_revenue_baseline": 38100,
+    "organic_revenue_final": 39600,
+    "organic_traffic_baseline": 3400,
+    "organic_traffic_final": 4100,
+    "ranking_keywords_baseline": 1184,
+    "ranking_keywords_final": 1436,
+    "top10_keywords_baseline": 238,
+    "top10_keywords_final": 299,
+    "tracked_top10_baseline": 3,
+    "tracked_top10_final": 6,
+    "tracked_total": 10,
+    "referring_domains_baseline": 186,
+    "referring_domains_final": 241,
+    "backlinks_baseline": 4800,
+    "backlinks_final": 4400,
+    "ai_visibility_baseline": 18,
+    "ai_visibility_final": 34,
+    "ai_target_pct": 30,
+    "ai_sov_rank_baseline": "3rd of 4",
+    "ai_sov_rank_final": "1st of 4",
+    "comp_set_traffic_change_pct": -4,
+    "headline": "Sheraton Fort Worth Downtown after 12 months: est. organic traffic up 21% and AI visibility up 16 pts since project start",
+    "biggest_gains": "Referring domains 186 → 241 (+30%) · Tracked keywords in top 10: 3 → 6",
+    "still_below_target": "Gemini visibility 29% vs 30% target · Backlinks 4.8K → 4.4K (−8%)"
+  },
+  "organic_trend": {
+    "desktop_change_pct": 21,
+    "mobile_change_pct": 13,
+    "largest_change_note": "The largest change was in Mar 2026, when the updated meetings & events page went live.",
+    "desktop_analysis": "Strong desktop organic growth driven by meetings & events page optimization; maintain content freshness and internal linking.",
+    "mobile_analysis": "Steady mobile growth supports local traveler discovery; continue Core Web Vitals and mobile UX monitoring."
+  },
+  "ai_share_of_voice": [
+    {
+      "rank": 1,
+      "hotel": "Sheraton Fort Worth Downtown",
+      "baseline_pct": 22.8,
+      "final_pct": 31.4
+    },
+    {
+      "rank": 2,
+      "hotel": "Omni Fort Worth Hotel",
+      "baseline_pct": 33.1,
+      "final_pct": 29.7
+    },
+    {
+      "rank": 3,
+      "hotel": "Worthington Renaissance",
+      "baseline_pct": 25.4,
+      "final_pct": 21.6
+    },
+    {
+      "rank": 4,
+      "hotel": "Hilton Fort Worth",
+      "baseline_pct": 18.7,
+      "final_pct": 17.3
+    }
+  ],
+  "work_completed": {
+    "pages_optimized": 14,
+    "titles_metas_updated": 18,
+    "headlines_updated": 12,
+    "copy_added_or_rewritten": 9,
+    "image_alt_names_optimized": 24,
+    "internal_links_added": 31,
+    "technical_fixes": 11,
+    "links_secured": 38,
+    "listings_updated": 22,
+    "pr_releases": 2,
+    "faq_ai_content": 6,
+    "gbp_posts": 12
+  },
+  "appendix_a2": {
+    "indexed_pages_baseline": 64,
+    "indexed_pages_final": 71,
+    "changes_since_baseline": "Final only: link quality, AI by topic. Buckets, top 10: monthly report #1. AI by platform: week 2. Traffic: SEMrush history. Spam excluded."
+  },
+  "exact_replacements": {}
+}
