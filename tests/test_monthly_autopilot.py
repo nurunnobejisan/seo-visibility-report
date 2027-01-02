@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import csv
 import io
+import os
 import sys
 import tempfile
 import unittest
@@ -87,6 +88,34 @@ class MonthlyAutopilotTests(unittest.TestCase):
                 writer.writerows(ROWS)
             sheet = autopilot.CsvSheetClient(path)
             self.assertEqual(sheet.rows()[0]["client"], "Shapla Guest House")
+
+    def test_dry_run_falls_back_to_checked_in_fixture_when_unconfigured(self):
+        empty_env = {
+            "SEO_REPORT_SHEET_CSV": "",
+            "SEO_REPORT_SHEET_ID": "",
+            "GOOGLE_SERVICE_ACCOUNT_JSON": "",
+        }
+        with patch.dict(os.environ, empty_env):
+            sheet = autopilot.build_sheet_from_env(allow_fixture_fallback=True)
+        self.assertIsInstance(sheet, autopilot.CsvSheetClient)
+        self.assertEqual(sheet.path.name, "sample-clients.csv")
+        clients = autopilot.parse_clients(sheet.rows())
+        self.assertGreaterEqual(len(clients), 1)
+        selected = autopilot.select_clients(clients, "2026-12")
+        self.assertGreaterEqual(len(selected), 1)
+        self.assertTrue(all(client.active for client in selected))
+
+    def test_send_mode_never_falls_back_to_fixture_when_unconfigured(self):
+        empty_env = {
+            "SEO_REPORT_SHEET_CSV": "",
+            "SEO_REPORT_SHEET_ID": "",
+            "GOOGLE_SERVICE_ACCOUNT_JSON": "",
+        }
+        with patch.dict(os.environ, empty_env):
+            with self.assertRaises(ValueError):
+                autopilot.build_sheet_from_env()
+            with self.assertRaises(ValueError):
+                autopilot.build_sheet_from_env(allow_fixture_fallback=False)
 
     def test_dry_run_prints_exact_payload_and_never_sends(self):
         mailer = RecordingMailer()

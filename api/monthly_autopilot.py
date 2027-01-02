@@ -245,13 +245,26 @@ def build_mailer_from_env() -> Mailer:
     )
 
 
-def build_sheet_from_env() -> SheetClient:
+def build_sheet_from_env(*, allow_fixture_fallback: bool = False) -> SheetClient:
     csv_path = os.environ.get("SEO_REPORT_SHEET_CSV", "").strip()
     if csv_path:
         return CsvSheetClient(Path(csv_path).expanduser())
     sheet_id = os.environ.get("SEO_REPORT_SHEET_ID", "").strip()
     credentials = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON", "").strip()
     if not sheet_id or not credentials:
+        if allow_fixture_fallback:
+            fixture = (
+                Path(__file__).resolve().parent.parent
+                / "tests"
+                / "fixtures"
+                / "sample-clients.csv"
+            )
+            if fixture.is_file():
+                print(
+                    "notice: no sheet configured; dry-run against checked-in "
+                    f"fixture {fixture}"
+                )
+                return CsvSheetClient(fixture)
         raise ValueError(
             "set SEO_REPORT_SHEET_ID and GOOGLE_SERVICE_ACCOUNT_JSON, "
             "or SEO_REPORT_SHEET_CSV for a local dry run"
@@ -464,7 +477,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     if not re.fullmatch(r"\d{4}-\d{2}", month):
         parser.error("--month must be YYYY-MM")
-    sheet = build_sheet_from_env()
+    # Dry-run may fall back to the checked-in sample fixture so the scheduled
+    # self-test exercises the whole pipeline without Google credentials; --send
+    # never falls back and keeps raising until real sheet config exists.
+    sheet = build_sheet_from_env(allow_fixture_fallback=not args.send)
     assets_dir = Path(args.assets_dir or os.environ.get("SEO_REPORT_ASSETS_DIR", "assets")).expanduser()
     out_dir = Path(args.out_dir or os.environ.get("SEO_REPORT_OUTPUT_DIR", "out")).expanduser()
     log = SendLog(Path(args.log or os.environ.get("SEO_REPORT_SEND_LOG", "out/send-log.jsonl")).expanduser())
